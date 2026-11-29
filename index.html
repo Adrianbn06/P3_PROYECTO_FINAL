@@ -9,9 +9,8 @@
 <body>
 <div class="contenedor">
     <h1>Tinta Libre</h1>
-    <p>Abre esta página en Chrome o Edge. Primero presiona <strong>Abrir archivos</strong>
-       y selecciona todos los .txt de la carpeta <code>datos</code>.</p>
-    <button type="button" onclick="iniciar();">Abrir archivos</button>
+    <p>Por ahora los datos son de ejemplo y se borran al recargar (falta la base de datos).</p>
+    <button type="button" onclick="iniciar();">Entrar</button>
     <p id="mensaje" role="status">Todavía no se han abierto los archivos.</p>
 
     <!-- ================= 1. LOGIN Y REGISTRO ================= -->
@@ -28,11 +27,11 @@
         <h2>Registrarse</h2>
         <form onsubmit="event.preventDefault(); registrarse();">
             <label for="regNombre">Nombre:</label>
-            <input type="text" id="regNombre" required pattern="[^,]+" title="Sin comas.">
+            <input type="text" id="regNombre" required>
             <label for="regCorreo">Correo:</label>
             <input type="email" id="regCorreo" required>
             <label for="regClave">Clave:</label>
-            <input type="password" id="regClave" required pattern="[^,]+" title="Sin comas.">
+            <input type="password" id="regClave" required minlength="4">
             <button type="submit">Crear cuenta</button>
         </form>
     </section>
@@ -51,14 +50,14 @@
         <h2>Subir mi libro</h2>
         <form onsubmit="event.preventDefault(); subirLibro();">
             <label for="libTitulo">Título:</label>
-            <input type="text" id="libTitulo" required pattern="[^,]+">
+            <input type="text" id="libTitulo" required>
             <label for="libGenero">Género:</label>
-            <input type="text" id="libGenero" required pattern="[^,]+">
+            <input type="text" id="libGenero" required>
             <label for="libPrecio">Precio en físico ($):</label>
-            <input type="number" id="libPrecio" step="0.01" min="0" required>
+            <input type="number" id="libPrecio" step="0.01" min="0.01" required>
             <button type="submit">Subir libro</button>
         </form>
-        <!-- TODO: formulario para agregar capítulos a un libro propio (capitulos.txt) -->
+        <!-- TODO: formulario para agregar capítulos a un libro propio (tabla capitulos) -->
     </section>
 
     <!-- ================= 3. DETALLE DEL LIBRO ================= -->
@@ -95,8 +94,8 @@
 
 <script src="js/datos.js"></script>
 <script>
-    let usuarioActual = null;   // fila de usuarios.txt
-    let libroActual = null;     // fila de libros.txt
+    let usuarioActual = null;   // fila de la tabla usuarios
+    let libroActual = null;     // fila de la tabla libros
     const mensaje = document.getElementById("mensaje");
 
     // Muestra una sola sección y oculta las demás.
@@ -109,8 +108,8 @@
 
     async function iniciar() {
         try {
-            const total = await abrirArchivos();
-            mensaje.textContent = "Archivos abiertos: " + total + ".";
+            const total = await conectar();
+            mensaje.textContent = "Tablas cargadas: " + total + ".";
             mostrar("seccionLogin");
         } catch (error) {
             mensaje.textContent = error.name === "AbortError" ? "Operación cancelada." : "Error: " + error.message;
@@ -121,7 +120,7 @@
     function iniciarSesion() {
         const correo = document.getElementById("loginCorreo").value.trim();
         const clave = document.getElementById("loginClave").value;
-        const u = tablas["usuarios.txt"].find(x => x.correo === correo && x.clave === clave);
+        const u = tablas["usuarios"].find(x => x.correo === correo && x.clave === clave);
         if (!u) { mensaje.textContent = "Correo o clave incorrectos."; return; }
         usuarioActual = u;
         document.getElementById("nombreUsuario").textContent = u.nombre;
@@ -131,18 +130,18 @@
 
     async function registrarse() {
         const correo = document.getElementById("regCorreo").value.trim();
-        if (tablas["usuarios.txt"].find(x => x.correo === correo)) {
+        if (tablas["usuarios"].find(x => x.correo === correo)) {
             mensaje.textContent = "Ese correo ya está registrado."; return;
         }
-        tablas["usuarios.txt"].push({
-            id: siguienteId("usuarios.txt"),
+        tablas["usuarios"].push({
+            id: siguienteId("usuarios"),
             nombre: limpiar(document.getElementById("regNombre").value),
             correo: correo,
             clave: document.getElementById("regClave").value,
             rol: "usuario", // todos pueden leer y publicar; el otro rol es "admin"
             estado: "activo"
         });
-        await guardarTabla("usuarios.txt");
+        await guardarTabla("usuarios");
         mensaje.textContent = "Cuenta creada. Ya puedes iniciar sesión.";
     }
 
@@ -155,7 +154,7 @@
     function mostrarCatalogo() {
         const tabla = document.getElementById("tablaLibros");
         tabla.textContent = "";
-        for (const libro of tablas["libros.txt"]) {
+        for (const libro of tablas["libros"]) {
             const e = promedioEstrellas(libro.id);
             const fila = tabla.insertRow();
             fila.insertCell().textContent = libro.titulo;
@@ -172,22 +171,22 @@
     }
 
     async function subirLibro() {
-        tablas["libros.txt"].push({
-            id: siguienteId("libros.txt"),
+        tablas["libros"].push({
+            id: siguienteId("libros"),
             idAutor: usuarioActual.id,
             titulo: limpiar(document.getElementById("libTitulo").value),
             genero: limpiar(document.getElementById("libGenero").value),
             precio: Number(document.getElementById("libPrecio").value).toFixed(2),
             enTienda: "no"
         });
-        await guardarTabla("libros.txt");
+        await guardarTabla("libros");
         // Ya no hace falta cambiar el rol: cualquier usuario puede publicar
         mostrarCatalogo();
     }
 
     // ---------- Detalle del libro ----------
     function verLibro(idLibro) {
-        libroActual = tablas["libros.txt"].find(l => l.id === idLibro);
+        libroActual = tablas["libros"].find(l => l.id === idLibro);
         document.getElementById("tituloLibro").textContent = libroActual.titulo;
         const e = promedioEstrellas(idLibro);
         document.getElementById("datosLibro").textContent =
@@ -195,7 +194,7 @@
 
         const lista = document.getElementById("listaCapitulos");
         lista.textContent = "";
-        for (const c of tablas["capitulos.txt"]) {
+        for (const c of tablas["capitulos"]) {
             if (c.idLibro !== idLibro) continue;
             const p = document.createElement("p");
             p.textContent = "Capítulo " + c.numero + ": " + c.titulo + " - " + c.texto;
@@ -214,8 +213,8 @@
 
     async function calificar(estrellas) {
         // TODO: si el usuario ya calificó este libro, actualizar en vez de agregar
-        tablas["calificaciones.txt"].push({ idLibro: libroActual.id, idUsuario: usuarioActual.id, estrellas: String(estrellas) });
-        await guardarTabla("calificaciones.txt");
+        tablas["calificaciones"].push({ idLibro: libroActual.id, idUsuario: usuarioActual.id, estrellas: String(estrellas) });
+        await guardarTabla("calificaciones");
         // TODO: revisar si el libro ya cumple para pasar a la tienda
         verLibro(libroActual.id);
     }
@@ -227,8 +226,8 @@
         if (libroActual.idAutor === usuarioActual.id) { mensaje.textContent = "No puedes comprar tu propio libro."; return; }
         const precio = precioActual(libroActual);
         const parte = repartir(precio);
-        tablas["ventas.txt"].push({
-            id: siguienteId("ventas.txt"),
+        tablas["ventas"].push({
+            id: siguienteId("ventas"),
             idLibro: libroActual.id,
             idComprador: usuarioActual.id,
             fecha: new Date().toISOString().slice(0, 10),
@@ -238,7 +237,7 @@
             pagada: "no",
             direccion: limpiar(direccion)
         });
-        await guardarTabla("ventas.txt");
+        await guardarTabla("ventas");
         mensaje.textContent = "Compra simulada registrada.";
     }
 
@@ -246,9 +245,9 @@
     function mostrarComentarios() {
         const lista = document.getElementById("listaComentarios");
         lista.textContent = "";
-        for (const c of tablas["comentarios.txt"]) {
+        for (const c of tablas["comentarios"]) {
             if (c.idLibro !== libroActual.id) continue;
-            const autor = tablas["usuarios.txt"].find(u => u.id === c.idUsuario);
+            const autor = tablas["usuarios"].find(u => u.id === c.idUsuario);
             const p = document.createElement("p");
             p.textContent = (autor ? autor.nombre : "?") + ": " + c.texto;
             if (seVeCensurado(c)) p.classList.add("censurado");
@@ -265,8 +264,8 @@
 
     async function comentar() {
         const texto = limpiar(document.getElementById("textoComentario").value);
-        tablas["comentarios.txt"].push({
-            id: siguienteId("comentarios.txt"),
+        tablas["comentarios"].push({
+            id: siguienteId("comentarios"),
             idLibro: libroActual.id,
             idUsuario: usuarioActual.id,
             fecha: new Date().toISOString().slice(0, 10),
@@ -275,8 +274,8 @@
             descensurado: "no"
         });
         revisarUsuario(usuarioActual.id); // regla de los 3 censurados
-        await guardarTabla("comentarios.txt");
-        await guardarTabla("usuarios.txt");
+        await guardarTabla("comentarios");
+        await guardarTabla("usuarios");
         document.getElementById("textoComentario").value = "";
         mostrarComentarios();
     }

@@ -10,8 +10,8 @@
 <div class="contenedor">
     <h1>Panel de administración</h1>
     <p><a href="index.html">← Volver a la web</a></p>
-    <button type="button" onclick="iniciar();">Abrir archivos</button>
-    <p id="mensaje" role="status">Abre todos los .txt de la carpeta datos.</p>
+    <button type="button" onclick="iniciar();">Cargar datos</button>
+    <p id="mensaje" role="status">Presiona Cargar datos (por ahora son datos de ejemplo).</p>
     <p>Día actual: <strong id="dia"></strong></p>
     <!-- TODO: pedir login de admin antes de mostrar el panel -->
 
@@ -22,7 +22,7 @@
         <input type="number" id="cfgMinVentas" min="0" required>
         <label for="cfgDia">Día simulado (-1 = día real, 0 = domingo ... 5 = viernes):</label>
         <input type="number" id="cfgDia" min="-1" max="6" required>
-        <!-- TODO: resto de valores de config.txt (calificaciones mínimas para tienda, etc.) -->
+        <!-- TODO: resto de valores de config (calificaciones mínimas para tienda, etc.) -->
         <button type="submit">Guardar configuración</button>
     </form>
 
@@ -38,7 +38,7 @@
     <h2>Palabras censuradas</h2>
     <form onsubmit="event.preventDefault(); agregarPalabra();">
         <label for="nuevaPalabra">Nueva palabra:</label>
-        <input type="text" id="nuevaPalabra" required pattern="[^,]+">
+        <input type="text" id="nuevaPalabra" required>
         <button type="submit">Agregar</button>
     </form>
     <ul id="listaPalabras"></ul>
@@ -71,8 +71,8 @@
 
     async function iniciar() {
         try {
-            await abrirArchivos();
-            mensaje.textContent = "Archivos abiertos.";
+            await conectar();
+            mensaje.textContent = "Datos cargados.";
             refrescar();
         } catch (error) {
             mensaje.textContent = error.name === "AbortError" ? "Operación cancelada." : "Error: " + error.message;
@@ -91,11 +91,11 @@
 
     // ---------- 1. Configuración ----------
     async function guardarConfig() {
-        for (const f of tablas["config.txt"]) {
+        for (const f of tablas["config"]) {
             if (f.clave === "minVentasViernes") f.valor = document.getElementById("cfgMinVentas").value;
             if (f.clave === "diaSimulado") f.valor = document.getElementById("cfgDia").value;
         }
-        await guardarTabla("config.txt");
+        await guardarTabla("config");
         refrescar();
     }
 
@@ -105,7 +105,7 @@
         const tabla = document.getElementById("tablaReporte");
         tabla.textContent = "";
         for (const idAutor in r.porAutor) {
-            const autor = tablas["usuarios.txt"].find(u => u.id === idAutor);
+            const autor = tablas["usuarios"].find(u => u.id === idAutor);
             const fila = tabla.insertRow();
             fila.insertCell().textContent = "Autor: " + (autor ? autor.nombre : idAutor) + " (80%)";
             fila.insertCell().textContent = "$" + r.porAutor[idAutor].toFixed(2);
@@ -117,18 +117,18 @@
         document.getElementById("botonPagar").disabled = diaActual() !== 0;
     }
 
-    // Registra los pagos en pagos.txt y marca las ventas como pagadas.
+    // Registra los pagos en la tabla pagos y marca las ventas como pagadas.
     // Así los acumulados vuelven a 0 para la semana siguiente (lunes).
     async function enviarPagos() {
         const r = reporteVentas();
         const hoy = new Date().toISOString().slice(0, 10);
         for (const idAutor in r.porAutor) {
-            tablas["pagos.txt"].push({ fecha: hoy, destino: idAutor, monto: r.porAutor[idAutor].toFixed(2) });
+            tablas["pagos"].push({ fecha: hoy, destino: idAutor, monto: r.porAutor[idAutor].toFixed(2) });
         }
-        tablas["pagos.txt"].push({ fecha: hoy, destino: "plataforma", monto: r.plataforma.toFixed(2) });
-        for (const v of tablas["ventas.txt"]) v.pagada = "si";
-        await guardarTabla("pagos.txt");
-        await guardarTabla("ventas.txt");
+        tablas["pagos"].push({ fecha: hoy, destino: "plataforma", monto: r.plataforma.toFixed(2) });
+        for (const v of tablas["ventas"]) v.pagada = "si";
+        await guardarTabla("pagos");
+        await guardarTabla("ventas");
         mensaje.textContent = "Dinero enviado (simulado). Valores reiniciados a 0.";
         // TODO: mostrar el detalle del envío como "comprobante"
         refrescar();
@@ -138,7 +138,7 @@
     function mostrarPalabras() {
         const lista = document.getElementById("listaPalabras");
         lista.textContent = "";
-        for (const p of tablas["palabras.txt"]) {
+        for (const p of tablas["palabras"]) {
             const li = document.createElement("li");
             li.textContent = p.palabra + " ";
             const boton = document.createElement("button");
@@ -150,16 +150,16 @@
     }
 
     async function agregarPalabra() {
-        tablas["palabras.txt"].push({ palabra: limpiar(document.getElementById("nuevaPalabra").value).toLowerCase() });
-        await guardarTabla("palabras.txt");
+        tablas["palabras"].push({ palabra: limpiar(document.getElementById("nuevaPalabra").value).toLowerCase() });
+        await guardarTabla("palabras");
         document.getElementById("nuevaPalabra").value = "";
         // TODO: ¿volver a revisar comentarios antiguos con la palabra nueva?
         mostrarPalabras();
     }
 
     async function quitarPalabra(palabra) {
-        tablas["palabras.txt"] = tablas["palabras.txt"].filter(p => p.palabra !== palabra);
-        await guardarTabla("palabras.txt");
+        tablas["palabras"] = tablas["palabras"].filter(p => p.palabra !== palabra);
+        await guardarTabla("palabras");
         mostrarPalabras();
     }
 
@@ -167,8 +167,8 @@
     function mostrarComentarios() {
         const tabla = document.getElementById("tablaComentarios");
         tabla.textContent = "";
-        for (const c of tablas["comentarios.txt"]) {
-            const u = tablas["usuarios.txt"].find(x => x.id === c.idUsuario);
+        for (const c of tablas["comentarios"]) {
+            const u = tablas["usuarios"].find(x => x.id === c.idUsuario);
             const fila = tabla.insertRow();
             fila.insertCell().textContent = c.id;
             fila.insertCell().textContent = u ? u.nombre : c.idUsuario;
@@ -192,13 +192,13 @@
     }
 
     async function cambiarEstado(idComentario, estado, descensurado) {
-        const c = tablas["comentarios.txt"].find(x => x.id === idComentario);
+        const c = tablas["comentarios"].find(x => x.id === idComentario);
         c.estado = estado;
         c.descensurado = descensurado;
         revisarUsuario(c.idUsuario); // por si llegó a 3 censurados
         // TODO: si se des-censura y baja de 3, ¿el usuario vuelve a "activo"?
-        await guardarTabla("comentarios.txt");
-        await guardarTabla("usuarios.txt");
+        await guardarTabla("comentarios");
+        await guardarTabla("usuarios");
         refrescar();
     }
 
@@ -206,7 +206,7 @@
     function mostrarUsuariosCensurados() {
         const tabla = document.getElementById("tablaUsuarios");
         tabla.textContent = "";
-        for (const u of tablas["usuarios.txt"]) {
+        for (const u of tablas["usuarios"]) {
             const total = contarCensurados(u.id);
             if (total === 0) continue;
             const fila = tabla.insertRow();
@@ -218,13 +218,13 @@
     }
 
     function mostrarHistorial(idUsuario) {
-        const u = tablas["usuarios.txt"].find(x => x.id === idUsuario);
+        const u = tablas["usuarios"].find(x => x.id === idUsuario);
         document.getElementById("nombreHistorial").textContent = u.nombre;
         const tabla = document.getElementById("tablaHistorial");
         tabla.textContent = "";
-        for (const c of tablas["comentarios.txt"]) {
+        for (const c of tablas["comentarios"]) {
             if (c.idUsuario !== idUsuario) continue;
-            const libro = tablas["libros.txt"].find(l => l.id === c.idLibro);
+            const libro = tablas["libros"].find(l => l.id === c.idLibro);
             const fila = tabla.insertRow();
             fila.insertCell().textContent = c.fecha;
             fila.insertCell().textContent = libro ? libro.titulo : c.idLibro;

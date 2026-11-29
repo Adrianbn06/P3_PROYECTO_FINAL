@@ -1,89 +1,84 @@
 // =====================================================================
 // TINTA LIBRE - datos.js
-// Hace de "conexión a la base de datos": lee y guarda los archivos .txt
-// de la carpeta datos/ (separados por comas), igual que en clase
-// (showOpenFilePicker, getFile, createWritable).
-// También tiene los "modelos" (qué columnas tiene cada archivo) y las
-// reglas del profesor como funciones pequeñas.
+// Hace de "conexión a la base de datos". Por ahora los datos viven en
+// memoria (arreglos de ejemplo) y se pierden al recargar la página.
+// Cuando el profesor enseñe la base de datos, SOLO se cambian conectar()
+// y guardarTabla() de este archivo; el resto de páginas no se toca.
+// También tiene los "modelos" (columnas de cada tabla) y las reglas
+// del profesor como funciones pequeñas.
 // =====================================================================
 
 // ---------------------------------------------------------------------
-// 1. ESQUEMA (las "tablas"). El orden de las columnas es el del archivo.
+// 1. ESQUEMA (las "tablas" de la futura base de datos)
 // ---------------------------------------------------------------------
 const ESQUEMA = {
-    "usuarios.txt":       ["id", "nombre", "correo", "clave", "rol", "estado"],          // rol: usuario|admin ; estado: activo|censurado
-    "libros.txt":         ["id", "idAutor", "titulo", "genero", "precio", "enTienda"],   // enTienda: si|no
-    "capitulos.txt":      ["id", "idLibro", "numero", "titulo", "texto"],
-    "calificaciones.txt": ["idLibro", "idUsuario", "estrellas"],                         // estrellas 1 a 5
-    "comentarios.txt":    ["id", "idLibro", "idUsuario", "fecha", "texto", "estado", "descensurado"], // estado: revision|aprobado|censurado
-    "palabras.txt":       ["palabra"],                                                    // matriz de palabras prohibidas (se edita desde admin)
-    "ventas.txt":         ["id", "idLibro", "idComprador", "fecha", "precioPagado", "parteAutor", "partePlataforma", "pagada", "direccion"], // pagada: si|no
-    "config.txt":         ["clave", "valor"],
-    "pagos.txt":          ["fecha", "destino", "monto"]                                  // destino: id del autor o "plataforma"
+    "usuarios":       ["id", "nombre", "correo", "clave", "rol", "estado"],          // rol: usuario|admin ; estado: activo|censurado
+    "libros":         ["id", "idAutor", "titulo", "genero", "precio", "enTienda"],   // enTienda: si|no
+    "capitulos":      ["id", "idLibro", "numero", "titulo", "texto"],
+    "calificaciones": ["idLibro", "idUsuario", "estrellas"],                         // estrellas 1 a 5
+    "comentarios":    ["id", "idLibro", "idUsuario", "fecha", "texto", "estado", "descensurado"], // estado: revision|aprobado|censurado
+    "palabras":       ["palabra"],                                                    // matriz de palabras prohibidas (se edita desde admin)
+    "ventas":         ["id", "idLibro", "idComprador", "fecha", "precioPagado", "parteAutor", "partePlataforma", "pagada", "direccion"], // pagada: si|no
+    "config":         ["clave", "valor"],
+    "pagos":          ["fecha", "destino", "monto"]                                  // destino: id del autor o "plataforma"
 };
 
-// Aquí se guardan los archivos abiertos y sus datos mientras la página esté abierta.
-const archivos = {};   // nombre -> handle del archivo
+// Datos de las tablas mientras la página esté abierta.
 const tablas = {};     // nombre -> arreglo de filas (cada fila es un objeto)
 
 // ---------------------------------------------------------------------
-// 2. "CONEXIÓN": abrir y guardar archivos
+// 2. "CONEXIÓN" (temporal, en memoria)
 // ---------------------------------------------------------------------
 
-// Convierte el texto de un archivo en una lista de objetos según el esquema.
-function convertirTexto(nombre, texto) {
-    const columnas = ESQUEMA[nombre];
-    const filas = [];
-    const lineas = texto.split(/\r?\n/);
-    for (let i = 0; i < lineas.length; i++) {
-        if (lineas[i].trim() === "") continue;
-        const datos = lineas[i].split(",");
-        if (datos.length !== columnas.length) {
-            throw new Error("Revisa la línea " + (i + 1) + " de " + nombre + ": debe tener " + columnas.length + " datos.");
-        }
-        const fila = {};
-        for (let j = 0; j < columnas.length; j++) {
-            fila[columnas[j]] = datos[j].trim();
-        }
-        filas.push(fila);
-    }
-    return filas;
-}
+// Datos de ejemplo para probar. TODO: borrar cuando haya base de datos.
+const DATOS_EJEMPLO = {
+    usuarios: [
+        { id: "1", nombre: "Administrador", correo: "admin@tintalibre.com", clave: "admin123", rol: "admin", estado: "activo" },
+        { id: "2", nombre: "Donovan", correo: "donovan@correo.com", clave: "1234", rol: "usuario", estado: "activo" },
+        { id: "3", nombre: "Adrian", correo: "adrian@correo.com", clave: "1234", rol: "usuario", estado: "activo" }
+    ],
+    libros: [
+        { id: "1", idAutor: "2", titulo: "El faro del sur", genero: "Misterio", precio: "8.00", enTienda: "no" },
+        { id: "2", idAutor: "2", titulo: "Cartas al viento", genero: "Romance", precio: "6.50", enTienda: "si" }
+    ],
+    capitulos: [
+        { id: "1", idLibro: "1", numero: "1", titulo: "La llegada", texto: "Texto del capítulo uno." },
+        { id: "2", idLibro: "1", numero: "2", titulo: "La tormenta", texto: "Texto del capítulo dos." }
+    ],
+    calificaciones: [
+        { idLibro: "1", idUsuario: "3", estrellas: "5" },
+        { idLibro: "2", idUsuario: "3", estrellas: "4" }
+    ],
+    comentarios: [
+        { id: "1", idLibro: "1", idUsuario: "3", fecha: "2026-11-27", texto: "Me encantó el final", estado: "aprobado", descensurado: "no" }
+    ],
+    palabras: [ { palabra: "tonto" }, { palabra: "idiota" } ],
+    ventas: [
+        { id: "1", idLibro: "2", idComprador: "3", fecha: "2026-11-26", precioPagado: "6.50", parteAutor: "5.20", partePlataforma: "1.30", pagada: "no", direccion: "Av. Amazonas y Colón, Quito" }
+    ],
+    config: [
+        { clave: "minVentasViernes", valor: "5" },
+        { clave: "descuentoViernes", valor: "40" },
+        { clave: "porcentajeAutor", valor: "80" },
+        { clave: "minCalificacionesTienda", valor: "10" },
+        { clave: "promedioMinimoTienda", valor: "4" },
+        { clave: "diaSimulado", valor: "-1" }
+    ],
+    pagos: []
+};
 
-// Convierte la lista de objetos otra vez en texto separado por comas.
-function convertirFilas(nombre, filas) {
-    const columnas = ESQUEMA[nombre];
-    let texto = "";
-    for (const fila of filas) {
-        const datos = [];
-        for (const c of columnas) datos.push(fila[c]);
-        texto += datos.join(",") + "\r\n";
+// Carga las tablas. TODO: aquí irá la conexión real a la base de datos.
+async function conectar() {
+    for (const nombre in ESQUEMA) {
+        tablas[nombre] = DATOS_EJEMPLO[nombre].map(fila => ({ ...fila }));
     }
-    return texto;
-}
-
-// El usuario elige TODOS los .txt de la carpeta datos/ de una sola vez.
-async function abrirArchivos() {
-    const seleccion = await window.showOpenFilePicker({
-        multiple: true,
-        types: [{ description: "Datos de Tinta Libre", accept: { "text/plain": [".txt"] } }]
-    });
-    for (const elegido of seleccion) {
-        if (ESQUEMA[elegido.name] === undefined) continue; // ignora archivos que no son de la app
-        const fichero = await elegido.getFile();
-        archivos[elegido.name] = elegido;
-        tablas[elegido.name] = convertirTexto(elegido.name, await fichero.text());
-    }
-    // TODO: avisar si falta algún archivo del ESQUEMA.
     return Object.keys(tablas).length;
 }
 
-// Guarda en disco la tabla completa (reescribe el archivo).
+// Guarda una tabla. Hoy no hace nada (los datos ya están en memoria).
+// TODO: aquí irá el INSERT / UPDATE a la base de datos.
 async function guardarTabla(nombre) {
-    if (archivos[nombre] === undefined) throw new Error("Primero abre " + nombre);
-    const escritor = await archivos[nombre].createWritable();
-    await escritor.write(convertirFilas(nombre, tablas[nombre]));
-    await escritor.close();
+    if (tablas[nombre] === undefined) throw new Error("No existe la tabla " + nombre);
 }
 
 // Siguiente id disponible de una tabla.
@@ -93,20 +88,20 @@ function siguienteId(nombre) {
     return String(mayor + 1);
 }
 
-// Lee un valor de config.txt (por ejemplo "minVentasViernes").
+// Lee un valor de config (por ejemplo "minVentasViernes").
 function leerConfig(clave) {
-    for (const f of tablas["config.txt"]) if (f.clave === clave) return Number(f.valor);
+    for (const f of tablas["config"]) if (f.clave === clave) return Number(f.valor);
     return 0;
 }
 
-// Quita comas para que no se rompa el archivo.
+// Quita espacios sobrantes del texto.
 function limpiar(texto) {
-    return texto.replaceAll(",", " ").trim();
+    return texto.trim();
 }
 
 // ---------------------------------------------------------------------
 // 3. DÍA DE LA SEMANA (0 = domingo ... 5 = viernes, 6 = sábado)
-//    diaSimulado en config.txt permite probar sin esperar al viernes/domingo.
+//    diaSimulado en config permite probar sin esperar al viernes/domingo.
 // ---------------------------------------------------------------------
 function diaActual() {
     const simulado = leerConfig("diaSimulado");
@@ -119,7 +114,7 @@ function diaActual() {
 // ---------------------------------------------------------------------
 function promedioEstrellas(idLibro) {
     let suma = 0, cantidad = 0;
-    for (const c of tablas["calificaciones.txt"]) {
+    for (const c of tablas["calificaciones"]) {
         if (c.idLibro === idLibro) { suma += Number(c.estrellas); cantidad++; }
     }
     return { promedio: cantidad === 0 ? 0 : suma / cantidad, cantidad: cantidad };
@@ -132,7 +127,7 @@ function promedioEstrellas(idLibro) {
 // ---------------------------------------------------------------------
 function ventasPendientesDeLibro(idLibro) {
     let total = 0;
-    for (const v of tablas["ventas.txt"]) if (v.idLibro === idLibro && v.pagada === "no") total++;
+    for (const v of tablas["ventas"]) if (v.idLibro === idLibro && v.pagada === "no") total++;
     return total;
 }
 
@@ -156,9 +151,9 @@ function repartir(precioPagado) {
 function reporteVentas() {
     const porAutor = {};     // idAutor -> monto
     let plataforma = 0;
-    for (const v of tablas["ventas.txt"]) {
+    for (const v of tablas["ventas"]) {
         if (v.pagada !== "no") continue;
-        const libro = tablas["libros.txt"].find(l => l.id === v.idLibro);
+        const libro = tablas["libros"].find(l => l.id === v.idLibro);
         if (!libro) continue;
         porAutor[libro.idAutor] = (porAutor[libro.idAutor] || 0) + Number(v.parteAutor);
         plataforma += Number(v.partePlataforma);
@@ -172,7 +167,7 @@ function reporteVentas() {
 // ---------------------------------------------------------------------
 function contienePalabraProhibida(texto) {
     const minusculas = texto.toLowerCase();
-    for (const p of tablas["palabras.txt"]) {
+    for (const p of tablas["palabras"]) {
         if (p.palabra !== "" && minusculas.includes(p.palabra.toLowerCase())) return true;
     }
     return false;
@@ -180,13 +175,13 @@ function contienePalabraProhibida(texto) {
 
 function contarCensurados(idUsuario) {
     let total = 0;
-    for (const c of tablas["comentarios.txt"]) if (c.idUsuario === idUsuario && c.estado === "censurado") total++;
+    for (const c of tablas["comentarios"]) if (c.idUsuario === idUsuario && c.estado === "censurado") total++;
     return total;
 }
 
 // Estado con el que nace un comentario nuevo.
 function estadoInicial(texto, idUsuario) {
-    const usuario = tablas["usuarios.txt"].find(u => u.id === idUsuario);
+    const usuario = tablas["usuarios"].find(u => u.id === idUsuario);
     if (usuario && usuario.estado === "censurado") return "censurado"; // regla de los 3 censurados
     if (contienePalabraProhibida(texto)) return "censurado";
     return "revision"; // TODO: decidir si pasa directo a "aprobado"
@@ -195,12 +190,12 @@ function estadoInicial(texto, idUsuario) {
 // Si el usuario llegó a 3 comentarios censurados, se marca como censurado.
 // Todo lo que publique (y lo anterior) se mostrará censurado.
 function revisarUsuario(idUsuario) {
-    const usuario = tablas["usuarios.txt"].find(u => u.id === idUsuario);
+    const usuario = tablas["usuarios"].find(u => u.id === idUsuario);
     if (usuario && contarCensurados(idUsuario) >= 3) usuario.estado = "censurado";
 }
 
 // ¿Se debe ver blureado este comentario?
 function seVeCensurado(comentario) {
-    const usuario = tablas["usuarios.txt"].find(u => u.id === comentario.idUsuario);
+    const usuario = tablas["usuarios"].find(u => u.id === comentario.idUsuario);
     return comentario.estado === "censurado" || (usuario && usuario.estado === "censurado");
 }

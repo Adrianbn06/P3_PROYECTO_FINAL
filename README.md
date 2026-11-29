@@ -20,20 +20,18 @@ escribir.html     Subir capítulos                    (Adrián)
 tienda.html       Tienda, compra y descuento viernes (Adrián)
 admin.html        Panel: comentarios y palabras (Donovan) · configuración y pagos (Adrián)
 css/estilos.css   Diseño                             (Donovan)
-js/datos.js       "Base de datos": leer y guardar .txt (los dos, con acuerdo)
+js/datos.js       Conexión a la base de datos; hoy datos de ejemplo en memoria (los dos, con acuerdo)
 js/lector.js      Funciones con prefijo lec           (Donovan)
 js/tienda.js      Funciones con prefijo tie           (Adrián)
-kotlin/Main.kt    Reportes por consola                (Adrián)
-datos/*.txt       Una tabla por archivo
 ```
 Las páginas `leer.html`, `libros.html`, `escribir.html`, `tienda.html` y los archivos `lector.js` y `tienda.js` se crean al empezar cada tarea. Hoy todo el lector está en `index.html` como punto de partida.
 
 ## Reglas para trabajar en pareja
 1. Cada uno trabaja en su rama (`Donovan`, `Adrian`) y une a `main` al terminar cada tarea.
-2. Nadie edita un archivo del otro sin avisar. `datos.js` y los `.txt` solo con acuerdo.
+2. Nadie edita un archivo del otro sin avisar. `datos.js` solo con acuerdo.
 3. Sin variables globales en las páginas. Prefijos: `lec` (Donovan), `tie` (Adrián), `adm` (panel). Ids de HTML con prefijo de página.
 4. Nombres en español y camelCase.
 5. Si falta tiempo se recorta el diseño, nunca las reglas del profesor.
 
 ## Cómo probar
-Abrir `index.html` en Chrome o Edge de escritorio, presionar **Abrir archivos** y elegir todos los `.txt` de `datos/`.
+Abrir `index.html` en Chrome o Edge y presionar **Entrar**. Por ahora los datos son de ejemplo y se borran al recargar; se guardarán en la base de datos que se vea en clase.
