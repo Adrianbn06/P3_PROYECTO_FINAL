@@ -1,0 +1,2 @@
+1,2,El faro del sur,Misterio,8.00,no
+2,2,Cartas al viento,Romance,6.50,si

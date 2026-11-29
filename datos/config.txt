@@ -1,0 +1,6 @@
+minVentasViernes,5
+descuentoViernes,40
+porcentajeAutor,80
+minCalificacionesTienda,10
+promedioMinimoTienda,4
+diaSimulado,-1
