@@ -1,0 +1,16 @@
+flowchart TD
+    A([Inicio]) --> B[El usuario escribe un comentario]
+    B --> C{¿El usuario está censurado?}
+    C -- Sí --> C1[No puede comentar] --> Z([Fin])
+    C -- No --> D{¿Tiene palabra prohibida?}
+    D -- No --> E[Estado aprobado, se ve normal] --> Z
+    D -- Sí --> F[Estado en revisión, se ve borroso]
+    F --> G{¿Llega a 3 censurados?}
+    G -- Sí --> H[Usuario censurado: todo lo suyo se ve borroso] --> I
+    G -- No --> I[El admin revisa el comentario]
+    I --> J{¿Qué decide el admin?}
+    J -- Censurar --> K[Estado censurado, sigue borroso] --> Z
+    J -- Aprobar --> L[Estado aprobado con leyenda Des-censurado]
+    L --> M{¿El usuario bajó de 3?}
+    M -- Sí --> N[El usuario vuelve a activo, todo se ve normal] --> Z
+    M -- No --> Z

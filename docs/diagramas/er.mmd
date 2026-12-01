@@ -1,0 +1,70 @@
+erDiagram
+    USUARIO ||--o{ LIBRO : "escribe"
+    USUARIO ||--o{ CALIFICACION : "da"
+    USUARIO ||--o{ COMENTARIO : "escribe"
+    USUARIO ||--o{ VENTA : "compra"
+    USUARIO ||--o{ PAGO : "recibe"
+    LIBRO ||--o{ CAPITULO : "tiene"
+    LIBRO ||--o{ CALIFICACION : "recibe"
+    LIBRO ||--o{ COMENTARIO : "recibe"
+    LIBRO ||--o{ VENTA : "se vende en"
+    USUARIO {
+        int id PK
+        string nombre
+        string correo "unico"
+        string clave
+        string rol "usuario, admin"
+        string estado "activo, censurado"
+    }
+    LIBRO {
+        int id PK
+        int idAutor FK
+        string titulo
+        string genero
+        decimal precio
+        string enTienda "si, no"
+    }
+    CAPITULO {
+        int id PK
+        int idLibro FK
+        int numero
+        string titulo
+        string texto
+    }
+    CALIFICACION {
+        int idLibro PK, FK
+        int idUsuario PK, FK
+        int estrellas "1 a 5"
+    }
+    COMENTARIO {
+        int id PK
+        int idLibro FK
+        int idUsuario FK
+        date fecha
+        string texto
+        string estado "revision, aprobado, censurado"
+        string descensurado "si, no"
+    }
+    VENTA {
+        int id PK
+        int idLibro FK
+        int idComprador FK
+        date fecha
+        decimal precioPagado
+        decimal parteAutor "80%"
+        decimal partePlataforma "20%"
+        string pagada "si, no"
+        string direccion "envio fisico"
+    }
+    PAGO {
+        date fecha
+        string destino "id autor o plataforma"
+        decimal monto
+    }
+    PALABRA {
+        string palabra PK
+    }
+    CONFIG {
+        string clave PK
+        string valor
+    }
