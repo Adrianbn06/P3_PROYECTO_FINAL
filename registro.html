@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Tinta Libre</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+    <div class="contenedor">
+        <h1>Crear cuenta</h1>
+
+        <form onsubmit="event.preventDefault(); lecRegistrar();">
+            <label for="regNombre">Nombre</label>
+            <input type="text" id="regNombre" required>
+
+            <label for="regCorreo">Correo</label>
+            <input type="text" id="regCorreo" required
+                pattern="[^@ ]+@[^@ ]+[.][^@ ]+" title="Escribe un correo, por ejemplo ana@correo.com">
+
+            <label for="regClave">Clave (mínimo 4 caracteres)</label>
+            <input type="password" id="regClave" required minlength="4">
+
+            <button type="submit">Registrarme</button>
+        </form>
+
+        <div id="regMensaje"></div>
+        <p><a href="leer.html">Ya tengo cuenta, ingresar</a></p>
+    </div>
+
+    <script src="js/datos.js"></script>
+    <script src="js/lector.js"></script>
+
+</body>
+</html>
