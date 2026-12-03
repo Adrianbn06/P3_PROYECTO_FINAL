@@ -183,7 +183,7 @@ try{
     <div class="contenedor">
         <h1>Tienda Online</h1>
         <p>
-            <a href="index.html">Inicio</a> |
+            <a href="leer.php">Inicio</a> |
             <a href="libros.php">Mis libros</a> |
             <a href="escribir.php">Subir capitulo nuevo</a>
         </p>

@@ -1,9 +1,3 @@
-const usuarios = [
-    ["1", "Administrador", "admin@tintalibre.com", "admin123", "admin", "activo"],
-    ["2", "Donovan", "donovan@correo.com", "1234", "usuario", "activo"],
-    ["3", "Adrian", "adrian@correo.com", "1234", "usuario", "activo"],
-    ["4", "Lucia", "lucia@correo.com", "1234", "usuario", "activo"]
-];
 
 // Devuelve el siguiente id libre de una tabla.
 function siguienteId(tabla) {

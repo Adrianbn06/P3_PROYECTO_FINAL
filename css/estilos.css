@@ -56,3 +56,25 @@ th, td { border: 1px solid #cccccc; padding: 6px; text-align: left; }
 .leyenda { font-size: 12px; color: #2a9d8f; }
 
 .estrellas button { width: auto; margin: 2px; }
+
+.botones {
+    margin-bottom: 15px;
+}
+
+.boton {
+    display: inline-block;
+    padding: 8px 14px;
+    margin: 4px 4px 4px 0;
+    background-color: #1d3557;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+}
+.boton:hover { background-color: #457b9d; }
+
+th {
+    background-color: #1d3557;
+    color: white;
+}
+
+tbody tr:hover { background-color: #e8eef5; }

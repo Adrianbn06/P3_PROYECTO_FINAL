@@ -211,7 +211,7 @@ try{
     <div class="contenedor">
         <h1>Subir Capitulos</h1>
         <p>
-            <a href = "index.html">Inicio</a> |
+            <a href = "leer.php">Inicio</a> |
             <a href = "libros.php">Mis libros</a> |
             <a href = "tienda.php">Ir a la tienda Online</a>
         </p>
