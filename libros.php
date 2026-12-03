@@ -159,7 +159,7 @@ try{
     <div class="contenedor">
         <h1>Mis libros</h1>
         <p>
-            <a href = "index.html">Inicio</a> |
+            <a href = "leer.php">Inicio</a> |
             <a href = "escribir.php">Subir capitulo nuevo</a> |
             <a href = "tienda.php">Ir a la tienda Online</a>
         </p>
