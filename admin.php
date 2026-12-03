@@ -8,7 +8,15 @@ $mensaje = $_SESSION['mensaje'] ?? '';
 unset($_SESSION['mensaje']);
 $error = '';
 $esAdmin = false;
-$idUsuarioActual = 1;
+
+$idUsuarioActual = (int) ($_SESSION['idUsuario'] ?? 0);
+
+if ($idUsuarioActual === 0){
+    
+    header('Location: leer.php');
+    exit;
+}
+
 
 $minimoCalificacionesTienda = 10;
 $promedioMinimoTienda = 4;
@@ -19,6 +27,8 @@ $esDomingo = false;
 $esLunes = false;
 $totalPlataforma = 0;
 $reporteAutores = [];
+
+$historialPagos = [];
 
 
 try{
@@ -71,9 +81,9 @@ try{
                                                             WHERE clave = ?');
                 
                 $actualizarConfiguracion -> execute([$nuevoMinimoCalificacion, 'minCalificacionesTienda']);
-                $actualizarConfig -> execute([$nuevoPromedio, 'promedioMinimoTienda']);
-                $actualizarConfig -> execute([$nuevoMinimoVentas, 'minVentasViernes']);
-                $actualizarConfig -> execute([$nuevoDiaSimulado, 'diaSimulado']);
+                $actualizarConfiguracion -> execute([$nuevoPromedio, 'promedioMinimoTienda']);
+                $actualizarConfiguracion -> execute([$nuevoMinimoVentas, 'minVentasViernes']);
+                $actualizarConfiguracion -> execute([$nuevoDiaSimulado, 'diaSimulado']);
 
                 $_SESSION['mensaje'] = 'Configuracion actualizada correctamente';
                 header('Location: admin.php', true, 303);
@@ -197,20 +207,17 @@ try{
                 $_SESSION['mensaje'] = 'Pagos enviados y registrados en el historial correctamente';
                 header('Location: admin.php', true, 303);
                 exit;
-                
+
             }
         }
 
+        // historial de pagos
+        $consultaHistorialPagos = $pdo -> query('SELECT id, fecha, destino, monto
+                                                    FROM pagos
+                                                    ORDER BY id DESC'
+                                                    );
 
-
-
-
-
-
-
-
-
-
+        $historialPagos = $consultaHistorialPagos -> fetchAll();
 
     }
 
@@ -222,4 +229,147 @@ try{
 }
 
 ?>
+
+<!DOCTYPE html>
+<html lang= "es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale= 1.0">
+    <title>Tinta Libre - Panel de Administrador</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+    <div class= "contenedor">
+        <h1>Panel de Administrador</h1>
+        <p>
+            <a href="leer.php">Obras</a> |
+            <a href="libros.php">Mis libros</a> |
+            <a href="escribir.php">Subir capitulo nuevo</a> |
+            <a href="tienda.php">Tienda</a> |
+            <a href="leer.php?salir=1">Salir</a>
+        </p>
+
+        <?php if($error !== ''): ?>
+            <p role="alert"><?= htmlspecialchars($error) ?></p>
+        <?php endif; ?>
+
+        <?php if($mensaje !== ''): ?>
+            <p role="status"><?= htmlspecialchars($mensaje) ?></p>
+        <?php endif; ?>
+
+        <?php if($esAdmin): ?>
+
+            <h2>Configuracion de la plataforma</h2>
+
+            <form action= "admin.php" method="post">
+                <input type="hidden" name="accion" value="guardarConfiguracion">
+
+                <p>
+                    <label for="minCalificacionesTienda">Minimo de calificaciones para pasar a Tienda:</label>
+                    <input type="number" id="minCalificacionesTienda" name="minCalificacionesTienda" min="1" value="<?= $minimoCalificacionesTienda ?>" required>
+                </p>
+
+                <p>
+                    <label for="promedioMinimoTienda">Promedio minimo de estrellas (1 a 5):</label>
+                    <input type="number" id="promedioMinimoTienda" name="promedioMinimoTienda" min="1" max="5" step="0.1" value="<?= $promedioMinimoTienda ?>" required>
+                </p>
+
+                <p>
+                    <label for="minVentasViernes">Minimo de ventas para evitar descuento de viernes:</label>
+                    <input type="number" id="minVentasViernes" name="minVentasViernes" min="0" value="<?= $minimoVentasViernes ?>" required>
+                </p>
+
+                <p>
+                    <label for="diaSimulado">Dia simulado (para pruebas):</label>
+                    <select id="diaSimulado" name="diaSimulado">
+                        <option value="-1" <?php if($diaSimulado === -1){ echo 'selected';} ?>>Usar dia real del sistema</option>
+                        <option value="0" <?php if($diaSimulado === 0){ echo 'selected';} ?>>Domingo (dia de pagos)</option>
+                        <option value="1" <?php if($diaSimulado === 1){ echo 'selected';} ?>>Lunes</option>
+                        <option value="2" <?php if($diaSimulado === 2){ echo 'selected';} ?>>Martes</option>
+                        <option value="3" <?php if($diaSimulado === 3){ echo 'selected';} ?>>Miercoles</option>
+                        <option value="4" <?php if($diaSimulado === 4){ echo 'selected';} ?>>Jueves</option>
+                        <option value="5" <?php if($diaSimulado === 5){ echo 'selected';} ?>>Viernes (dia de descuento)</option>
+                        <option value="6" <?php if($diaSimulado === 6){ echo 'selected';} ?>>Sabado</option>
+                    </select>
+                </p>
+
+                <button type="submit">Guardar configuracion</button>
+            </form>
+
+
+            <h2>Reporte semanal y pagos</h2>
+
+            <p><strong>Acumulado plataforma (20%):</strong> $<?= number_format($totalPlataforma, 2) ?></p>
+
+            <?php if(empty($reporteAutores)): ?>
+
+                <p>No hay pagos pendientes para autores esta semana.</p>
+            <?php else: ?>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Autor</th>
+                            <th>Monto pendiente (80%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach($reporteAutores as $autor): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($autor['nombre']) ?></td>
+                                <td>$<?= number_format((float) $autor['totalAutor'], 2) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+
+            <?php if($esDomingo): ?>
+                <?php if($totalPlataforma >0 || !empty($reporteAutores)): ?>
+
+                    <form action="admin.php" method="post">
+                        <input type="hidden" name="accion" value="enviarPagos">
+                        <button type="submit">Enviar pagos</button>
+                    </form>
+
+                <?php else: ?>
+
+                    <p>Todos los pagos de esta semana ya fueron enviados.</p>
+                <?php endif; ?>
+            <?php else: ?>
+
+                <p>El boton para enviar pagos solo se habilita los dias domingos.</p>
+            <?php endif; ?>
+
+            <h2>Historial de pagos</h2>
+
+            <?php if(empty($historialPagos)): ?>
+
+                <p>Aun no se han registrado pagos de semanas anteriores.</p>
+            <?php else: ?>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Destino</th>
+                            <th>Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach($historialPagos as $pago): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($pago['fecha']) ?></td>
+                                <td><?= htmlspecialchars($pago['destino']) ?></td>
+                                <td>$<?= number_format((float) $pago['monto'], 2) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+
+
+
+        <?php endif; ?>
+    </div>
+</body>
+</html>
 

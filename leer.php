@@ -29,11 +29,16 @@ try {
         $buscarUsuario->execute([$correo, $clave]);
         $usuario = $buscarUsuario->fetch();
 
-        if (!$usuario) {
+        if(!$usuario){
             $error = 'Correo o clave incorrectos';
-        } elseif ($usuario['rol'] === 'admin') {
-            $error = 'El administrador solo usa el panel';
-        } else {
+
+        }elseif($usuario['rol'] === 'admin'){
+            $_SESSION['idUsuario'] = (int) $usuario['id'];
+            $_SESSION['nombreUsuario'] = $usuario['nombre'];
+            header('Location: admin.php', true, 303);
+            exit;
+
+        }else{
             $_SESSION['idUsuario'] = (int) $usuario['id'];
             $_SESSION['nombreUsuario'] = $usuario['nombre'];
             header('Location: leer.php', true, 303);

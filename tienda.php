@@ -9,7 +9,15 @@ unset($_SESSION['mensaje']);
 $error = '';
 $librosTienda = [];
 $misCompras = [];
-$idUsuarioActual = 3;
+
+$idUsuarioActual = (int) ($_SESSION['idUsuario'] ?? 0);
+
+if ($idUsuarioActual === 0){
+    
+    header('Location: leer.php');
+    exit;
+}
+
 
 $minimoVentasViernes = 5;
 $descuentoViernes = 40;
