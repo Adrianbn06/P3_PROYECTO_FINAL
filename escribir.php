@@ -10,7 +10,15 @@ $error = '';
 $misLibros = [];
 $capitulos = [];
 $capituloEditar = null;
-$idUsuarioActual = 3;
+
+$idUsuarioActual = (int) ($_SESSION['idUsuario'] ?? 0);
+
+if ($idUsuarioActual === 0){
+    
+    header('Location: leer.php');
+    exit;
+}
+
 
 // conexion con base
 try{
