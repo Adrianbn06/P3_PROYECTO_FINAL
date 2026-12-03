@@ -10,6 +10,7 @@ $error = '';
 $misLibros = [];
 $capitulos = [];
 $capituloEditar = null;
+$estaCensurado = false;
 
 $idUsuarioActual = (int) ($_SESSION['idUsuario'] ?? 0);
 
@@ -24,8 +25,30 @@ if ($idUsuarioActual === 0){
 try{
     $pdo = conectar();
 
-    // guardar nuevo capitulo
-    if($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'crearCapitulo'){
+    // se revisa si el usuario esta censurado o no y si es ADMIN
+    $consultaEstadoUsuario = $pdo -> prepare('SELECT rol, estado
+                                                FROM usuarios
+                                                WHERE id = ?');
+
+    $consultaEstadoUsuario -> execute([$idUsuarioActual]);
+
+    $filaEstado = $consultaEstadoUsuario -> fetch();
+
+    if($filaEstado && $filaEstado['rol'] === 'admin'){
+        header('Location: admin.php');
+        exit;
+    }
+
+    if($filaEstado && $filaEstado['estado'] === 'censurado'){
+        $estaCensurado = true;
+    }
+
+
+    if($_SERVER['REQUEST_METHOD'] === 'POST' && $estaCensurado){
+        $error = 'Tu cuenta esa censurada, no puedes realizar esta accion';
+
+        // guardar nuevo capitulo
+    }elseif($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'crearCapitulo'){
 
         $idLibro = (int) ($_POST['idLibro'] ?? 0);
         $numero = (int) ($_POST['numero'] ?? 0);
@@ -221,7 +244,8 @@ try{
         <p>
             <a href = "leer.php">Inicio</a> |
             <a href = "libros.php">Mis libros</a> |
-            <a href = "tienda.php">Ir a la tienda Online</a>
+            <a href = "tienda.php">Ir a la tienda Online</a> |
+            <a href = "leer.php?salir=1">Salir</a>
         </p>
 
         <?php if ($error !== ''): ?>
@@ -232,7 +256,10 @@ try{
             <p role = "status"><?= htmlspecialchars($mensaje) ?></p>
         <?php endif; ?>
 
-        <?php if ($capituloEditar): ?>
+        <?php if($estaCensurado): ?>
+            <p role="alert">Tu cuenta esta censurada. No puedes subir, editar ni eliminar capitulos.</p>
+
+        <?php elseif ($capituloEditar): ?>
             <h2>Editar capitulo</h2>
             <form action= "escribir.php" method="post">
                 <input type="hidden" name= "accion" value="editarCapitulo">
@@ -303,15 +330,17 @@ try{
                         <td><?= $capitulo['numero'] ?></td>
                         <td><?= htmlspecialchars($capitulo['titulo']) ?></td>
                         <td>
-                            <a href="escribir.php?editar=<?= $capitulo['id'] ?>">Editar</a>
+                            <?php if (!$estaCensurado): ?>
+                                <a href="escribir.php?editar=<?= $capitulo['id'] ?>">Editar</a>
 
-                            <form action= "escribir.php" method="post" onsubmit= "return confirm('Desea eliminar este capitulo?');">
+                                <form action= "escribir.php" method="post" onsubmit= "return confirm('Desea eliminar este capitulo?');">
 
-                                <input type= "hidden" name="accion" value= "eliminarCapitulo">
-                                <input type="hidden" name= "idCapitulo" value="<?= $capitulo['id'] ?>">
+                                    <input type= "hidden" name="accion" value= "eliminarCapitulo">
+                                    <input type="hidden" name= "idCapitulo" value="<?= $capitulo['id'] ?>">
 
-                                <button type="submit">Eliminar</button>
-                            </form>
+                                    <button type="submit">Eliminar</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

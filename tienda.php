@@ -31,6 +31,23 @@ try{
     
     $pdo = conectar();
 
+    // se revisa si el usuario es ADMIN
+    $consultaRol = $pdo -> prepare('SELECT rol
+                                    FROM usuarios
+                                    WHERE id = ?');
+    
+    $consultaRol -> execute([$idUsuarioActual]);
+
+    $filaRol = $consultaRol -> fetch();
+
+    if($filaRol && $filaRol['rol'] === 'admin'){
+        header('Location: admin.php');
+        exit;
+
+    }
+
+
+
     $consultaConfiguracion = $pdo -> query('SELECT clave, valor
                                             FROM config');
     
@@ -193,7 +210,8 @@ try{
         <p>
             <a href="leer.php">Inicio</a> |
             <a href="libros.php">Mis libros</a> |
-            <a href="escribir.php">Subir capitulo nuevo</a>
+            <a href="escribir.php">Subir capitulo nuevo</a> |
+            <a href="leer.php?salir=1">Salir</a>
         </p>
 
         <?php if($esViernes): ?>

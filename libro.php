@@ -25,6 +25,21 @@ $idLibro = (int) ($_GET['id'] ?? 0);
 try {
     $pdo = conectar();
 
+    // se revisa si el usuario es ADMIN
+    $consultaRol = $pdo -> prepare('SELECT rol
+                                    FROM usuarios
+                                    WHERE id = ?');
+    
+    $consultaRol -> execute([$idUsuarioActual]);
+
+    $filaRol = $consultaRol -> fetch();
+
+    if($filaRol && $filaRol['rol'] === 'admin'){
+        header('Location: admin.php');
+        exit;
+
+    }
+
     // datos del libro
     $buscarLibro = $pdo->prepare(
         'SELECT l.id, l.idAutor, l.titulo, l.genero, u.nombre AS autor

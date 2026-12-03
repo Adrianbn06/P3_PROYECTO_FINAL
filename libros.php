@@ -8,6 +8,7 @@ unset($_SESSION['mensaje']);
 $error = '';
 $libros = [];
 $libroEditar = null;
+$estaCensurado = false;
 
 $idUsuarioActual = (int) ($_SESSION['idUsuario'] ?? 0);
 
@@ -17,11 +18,57 @@ if ($idUsuarioActual === 0){
     exit;
 }
 
+$minimoCalificacionesTienda = 10;
+$promedioMinimoTienda = 4;
+
+
+
 // conexion con la base de datos
 try{
     $pdo = conectar();
 
-    if($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'crearLibro'){
+
+    // se revisa si el usuario esta censurado o no y si es ADMIN
+    $consultaEstadoUsuario = $pdo -> prepare('SELECT rol, estado
+                                                FROM usuarios
+                                                WHERE id = ?');
+
+    $consultaEstadoUsuario -> execute([$idUsuarioActual]);
+
+    $filaEstado = $consultaEstadoUsuario -> fetch();
+
+    if($filaEstado && $filaEstado['rol'] === 'admin'){
+        header('Location: admin.php');
+        exit;
+    }
+
+    if($filaEstado && $filaEstado['estado'] === 'censurado'){
+        $estaCensurado = true;
+    }
+
+
+    // leemos minimos para ver si se pasa a la tienda
+    $consultaConfiguracion = $pdo -> query('SELECT clave, valor
+                                            FROM config'
+                                            );
+    
+    $filasConfiguracion = $consultaConfiguracion -> fetchAll();
+
+    foreach($filasConfiguracion as $fila){
+        if($fila['clave'] === 'minCalificacionesTienda'){
+            $minimoCalificacionesTienda = (int) $fila['valor'];
+
+        }elseif($fila['clave'] === 'promedioMinimoTienda'){
+            $promedioMinimoTienda = (float) $fila['valor'];
+
+        }
+    }
+
+
+    if($_SERVER['REQUEST_METHOD'] === 'POST' && $estaCensurado){
+        $error = 'Tu cuenta esa censurada, no puedes realizar esta accion';
+
+    }elseif($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'crearLibro'){
 
         $titulo = trim($_POST['titulo'] ?? '');
         $genero = trim($_POST['genero'] ?? '');
@@ -111,6 +158,49 @@ try{
             header('Location: libros.php', true, 303);
             exit;
         }
+
+    }elseif($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'pasarTienda'){
+
+        $idLibro = (int) ($_POST['idLibro'] ?? 0);
+
+        if($idLibro > 0){
+            $buscarDatos = $pdo -> prepare ('SELECT l.id, l.enTienda,
+                                                COUNT(c.estrellas) AS votos,
+                                                AVG(c.estrellas) AS promedio
+                                            FROM libros l
+                                            LEFT JOIN calificaciones c
+                                            ON c.idLibro = l.id
+                                            WHERE l.id = ? AND l.idAutor = ?
+                                            GROUP BY l.id, l.enTienda'
+                                            );
+
+            $buscarDatos -> execute([$idLibro, $idUsuarioActual]);
+            $libroTienda = $buscarDatos -> fetch();
+
+            if(!$libroTienda){
+                $error = 'No se encontro el libro o no eres tu el autor';
+
+            }elseif($libroTienda['enTienda'] === 'si'){
+                $error = 'Este libro ya se encuentra en la tienda';
+
+            }elseif( (int) $libroTienda['votos'] < $minimoCalificacionesTienda){
+                $error = 'Necesita al menos ' . $minimoCalificacionesTienda . ' calificaciones para pasar a la tienda';
+
+            }elseif( (float) $libroTienda['promedio'] < $promedioMinimoTienda){
+                $error = 'Necesita un promedio minimo de ' . $promedioMinimoTienda . ' estrellas para pasar a la tienda';
+
+            }else{
+                $pasarTienda = $pdo -> prepare("UPDATE libros
+                                                SET enTienda = 'si'
+                                                WHERE id = ? AND idAutor = ?");
+                
+                $pasarTienda -> execute([$idLibro, $idUsuarioActual]);
+
+                $_SESSION['mensaje'] = 'Libro enviado a la tienda correctamente';
+                header('Location: libros.php', true, 303);
+                exit;
+            }
+        }
     }
 
 
@@ -142,10 +232,15 @@ try{
     // libros que tengo
 
     $libros = $pdo-> query(
-        'SELECT l.id, l.idAutor, l.titulo, l.genero, l.precio, l.enTienda, u.nombre AS autor
+        'SELECT l.id, l.idAutor, l.titulo, l.genero, l.precio, l.enTienda, u.nombre AS autor,
+            COUNT(c.estrellas) AS votos,
+            AVG(c.estrellas) AS promedio
         FROM libros l
         INNER JOIN usuarios u
         ON l.idAutor = u.id
+        LEFT JOIN calificaciones c
+        ON c.idLibro = l.id
+        GROUP BY l.id, l.idAutor, l.titulo, l.genero, l.precio, l.enTienda, u.nombre
         ORDER BY l.id DESC'
     ) ->fetchAll();
 
@@ -166,9 +261,10 @@ try{
     <div class="contenedor">
         <h1>Mis libros</h1>
         <p>
-            <a href = "leer.php">Inicio</a> |
-            <a href = "escribir.php">Subir capitulo nuevo</a> |
-            <a href = "tienda.php">Ir a la tienda Online</a>
+            <a href="leer.php">Inicio</a> |
+            <a href="escribir.php">Subir capitulo nuevo</a> |
+            <a href="tienda.php">Ir a la tienda Online</a> |
+            <a href="leer.php?salir=1">Salir</a>
         </p>
 
         <?php if ($error !== ''): ?>
@@ -180,7 +276,10 @@ try{
         
         <?php endif; ?>
 
-        <?php if ($libroEditar): ?>
+        <?php if($estaCensurado): ?>
+            <p role="alert">Tu cuenta esta censurada. No puedes crear, editar ni eliminar libros</p>
+
+        <?php elseif ($libroEditar): ?>
             <h2>Editar libro</h2>
             <form action="libros.php" method="post">
                 <input type= "hidden" name="accion" value="editarLibro">
@@ -229,6 +328,7 @@ try{
                     <th>Autor</th>
                     <th>Genero</th>
                     <th>Precio</th>
+                    <th>Calificaciones</th>
                     <th>Esta en tienda?</th>
                     <th>Acciones</th>
                 </tr>
@@ -241,9 +341,18 @@ try{
                         <td><?= htmlspecialchars($libro['autor']) ?></td>
                         <td><?= htmlspecialchars($libro['genero']) ?></td>
                         <td>$<?= $libro['precio'] ?></td>
+                        <td>
+                            <?php if( (int) $libro['votos'] > 0): ?>
+                                <?= number_format((float) $libro['promedio'], 1) ?> (<?= $libro['votos'] ?> votos)
+
+                            <?php else: ?>
+                                Sin votos
+
+                            <?php endif; ?>
+                        </td>
                         <td><?= htmlspecialchars($libro['enTienda']) ?></td>
                         <td>
-                            <?php if((int) $libro['idAutor'] === $idUsuarioActual): ?>
+                            <?php if((int) $libro['idAutor'] === $idUsuarioActual && !$estaCensurado): ?>
                                 <a href= "libros.php?editar=<?= $libro['id'] ?>">Editar</a>
 
                                 <form action = "libros.php" method = "post" onsubmit = "return confirm('Desea eliminar este libro?');">
@@ -252,6 +361,14 @@ try{
 
                                     <button type = "submit">Eliminar</button>
                                 </form>
+
+                                <?php if($libro['enTienda'] !== 'si' && (int) $libro['votos'] >= $minimoCalificacionesTienda && (float) $libro['promedio'] >= $promedioMinimoTienda): ?>
+                                    <form action="libros.php" method="post">
+                                        <input type="hidden" name="accion" value="pasarTienda">
+                                        <input type="hidden" name="idLibro" value="<?= $libro['id'] ?>">
+                                        <button type="submit">Pasar a Tienda</button>
+                                    </form>
+                                <?php endif; ?>
                                 
                             <?php endif; ?>
                         </td>

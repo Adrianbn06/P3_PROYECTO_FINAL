@@ -51,6 +51,21 @@ try {
 
     // las obras solo se cargan si alguien entró
     if ($idUsuarioActual > 0) {
+        // si es admin devolverlo a su panel
+        $consultaRol = $pdo->prepare('SELECT rol 
+                                        FROM usuarios 
+                                        WHERE id = ?');
+
+        $consultaRol->execute([$idUsuarioActual]);
+
+        $filaRol = $consultaRol->fetch();
+
+        if($filaRol && $filaRol['rol'] === 'admin'){
+            header('Location: admin.php');
+            exit;
+
+        }
+
         $libros = $pdo->query(
             'SELECT l.id, l.titulo, l.genero, u.nombre AS autor,
                     AVG(c.estrellas) AS promedio,
@@ -81,6 +96,7 @@ try {
         <div class="contenedor">
 
             <div class="botones">
+                <a href="libros.php" class="boton">Mis libros</a>
                 <a href="escribir.php" class="boton">Escribir</a>
                 <a href="tienda.php" class="boton">Tienda</a>
                 <a href="leer.php?salir=1" class="boton">Salir</a>
