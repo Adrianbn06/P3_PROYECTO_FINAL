@@ -242,10 +242,6 @@ try{
     <div class= "contenedor">
         <h1>Panel de Administrador</h1>
         <p>
-            <a href="leer.php">Obras</a> |
-            <a href="libros.php">Mis libros</a> |
-            <a href="escribir.php">Subir capitulo nuevo</a> |
-            <a href="tienda.php">Tienda</a> |
             <a href="leer.php?salir=1">Salir</a>
         </p>
 
@@ -298,6 +294,11 @@ try{
 
 
             <h2>Reporte semanal y pagos</h2>
+
+            <?php if($esLunes && $totalPlataforma <= 0 && empty($reporteAutores)): ?>
+                <p role="status">Inicio de semana (Lunes): los acumulados estan reiniciados en $0.00.</p>
+                
+            <?php endif; ?>
 
             <p><strong>Acumulado plataforma (20%):</strong> $<?= number_format($totalPlataforma, 2) ?></p>
 
