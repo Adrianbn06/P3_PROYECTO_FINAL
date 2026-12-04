@@ -243,6 +243,7 @@ try{
         <h1>Panel de Administrador</h1>
         <p>
             <a href="leer.php?salir=1">Salir</a>
+            <a href="moderacion.php" class="boton">Moderacion de comentarios</a>
         </p>
 
         <?php if($error !== ''): ?>

@@ -66,15 +66,17 @@ try {
 
         }
 
+        // los libros de autores censurados no se muestran
         $libros = $pdo->query(
-            'SELECT l.id, l.titulo, l.genero, u.nombre AS autor,
+            "SELECT l.id, l.titulo, l.genero, u.nombre AS autor,
                     AVG(c.estrellas) AS promedio,
                     COUNT(c.estrellas) AS votos
              FROM libros l
              INNER JOIN usuarios u ON l.idAutor = u.id
              LEFT JOIN calificaciones c ON c.idLibro = l.id
+             WHERE u.estado <> 'censurado'
              GROUP BY l.id, l.titulo, l.genero, u.nombre
-             ORDER BY promedio DESC'
+             ORDER BY promedio DESC"
         )->fetchAll();
     }
 
@@ -99,6 +101,7 @@ try {
                 <a href="libros.php" class="boton">Mis libros</a>
                 <a href="escribir.php" class="boton">Escribir</a>
                 <a href="tienda.php" class="boton">Tienda</a>
+                <a href="mis_comentarios.php" class="boton">Mis comentarios</a>
                 <a href="leer.php?salir=1" class="boton">Salir</a>
                 <br><br>
             </div>

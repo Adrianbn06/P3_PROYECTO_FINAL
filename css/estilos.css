@@ -1,14 +1,14 @@
-/* Tinta Libre - estilos básicos (lo visto en Parcial 3) */
 body {
     font-family: Arial, sans-serif;
-    background-color: #f2f2f2;
+    background-color: #a8c5da;
     margin: 0;
     padding: 20px;
 }
 
+/* Caja blanca donde va el contenido */
 .contenedor {
-    max-width: 900px;
-    margin: 20px auto;
+    max-width: 1000px;
+    margin: 30px auto;
     background-color: white;
     padding: 25px;
     border-radius: 10px;
@@ -16,13 +16,31 @@ body {
     box-shadow: 0 0 10px #cccccc;
 }
 
-h1, h2 { color: #1d3557; }
+h1 {
+    text-align: center;
+    color: #1d3557;
+}
 
-label { display: block; margin-top: 10px; font-weight: bold; }
+h2 {
+    color: #1d3557;
+    margin-top: 30px;
+}
+
+/* Portada (index.html) */
+.portada {
+    text-align: center;
+}
+
+/* ---------- Formularios ---------- */
+label {
+    display: block;
+    margin-top: 12px;
+    font-weight: bold;
+}
 
 input, select, textarea {
     width: 100%;
-    padding: 8px;
+    padding: 10px;
     margin-top: 5px;
     border: 1px solid #cccccc;
     border-radius: 5px;
@@ -30,51 +48,109 @@ input, select, textarea {
 }
 
 button {
-    padding: 10px 16px;
-    margin-top: 12px;
+    padding: 12px;
+    margin-top: 20px;
     background-color: #1d3557;
     color: white;
     border: none;
     border-radius: 5px;
     cursor: pointer;
 }
-button:hover { background-color: #457b9d; }
 
-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-th, td { border: 1px solid #cccccc; padding: 6px; text-align: left; }
-
-/* Secciones que se muestran u ocultan desde JavaScript */
-.oculto { display: none; }
-
-/* Comentario censurado: no se borra, se ve borroso */
-.censurado {
-    filter: blur(4px);
-    background-color: #333333;
-    color: #333333;
+button:hover {
+    background-color: #457b9d;
 }
 
-.leyenda { font-size: 12px; color: #2a9d8f; }
-
-.estrellas button { width: auto; margin: 2px; }
-
+/* ---------- Enlaces con forma de boton ---------- */
 .botones {
-    margin-bottom: 15px;
+    margin-top: 12px;
 }
 
 .boton {
     display: inline-block;
-    padding: 8px 14px;
-    margin: 4px 4px 4px 0;
+    padding: 10px;
+    margin-top: 5px;
     background-color: #1d3557;
     color: white;
-    text-decoration: none;
     border-radius: 5px;
+    text-decoration: none;
 }
-.boton:hover { background-color: #457b9d; }
+
+.boton:hover {
+    background-color: #457b9d;
+}
+
+/* ---------- Menu de arriba (Inicio | Mis libros | ...) ---------- */
+/* son los enlaces del parrafo que va justo despues del h1 */
+h1 + p a {
+    display: inline-block;
+    padding: 8px 12px;
+    margin-top: 5px;
+    background-color: #1d3557;
+    color: white;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+h1 + p a:hover {
+    background-color: #457b9d;
+}
+
+/* ---------- Tablas ---------- */
+table {
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #cccccc;
+    padding: 10px;
+    text-align: left;
+}
 
 th {
     background-color: #1d3557;
     color: white;
 }
 
-tbody tr:hover { background-color: #e8eef5; }
+/* Enlaces dentro de la tabla (Editar, titulo del libro): boton verde */
+td a {
+    display: inline-block;
+    padding: 8px 12px;
+    background-color: #2a9d8f;
+    color: white;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+td a:hover {
+    background-color: #21867a;
+}
+
+/* Botones dentro de la tabla (Eliminar, Censurar...): mas pequeños */
+td button {
+    padding: 8px 12px;
+    margin-top: 5px;
+}
+
+/* ---------- Comentarios ---------- */
+.comentario {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid #cccccc;
+    border-radius: 5px;
+}
+
+/* Comentario en revision o censurado: no se borra, se ve oscuro y no se lee */
+.censurado {
+    background-color: #333333;
+    color: #333333;
+    border-radius: 5px;
+}
+
+/* Leyenda (estado o des-censurado) */
+.leyenda {
+    color: #2a9d8f;
+    font-weight: bold;
+}

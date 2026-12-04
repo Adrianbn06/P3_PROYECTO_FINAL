@@ -20,7 +20,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'regis
         try {
             $pdo = conectar();
 
-            // ¿ya existe ese correo?
             $buscarCorreo = $pdo->prepare(
                 'SELECT id
                  FROM usuarios
@@ -31,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'regis
             if ($buscarCorreo->fetch()) {
                 $error = 'Ese correo ya esta registrado';
             } else {
-                // rol y estado toman su valor por defecto: 'usuario' y 'activo'
+                
                 $insertar = $pdo->prepare(
                     'INSERT INTO usuarios (nombre, correo, clave)
                      VALUES (?, ?, ?)'

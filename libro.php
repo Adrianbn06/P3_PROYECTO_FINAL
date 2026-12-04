@@ -9,6 +9,8 @@ $libro = null;
 $promedio = null;
 $votos = 0;
 $miCalificacion = 0;
+$comentarios = [];
+$estaCensurado = false;
 $capitulos = [];
 $capituloLeer = null;
 
@@ -42,7 +44,7 @@ try {
 
     // datos del libro
     $buscarLibro = $pdo->prepare(
-        'SELECT l.id, l.idAutor, l.titulo, l.genero, u.nombre AS autor
+        'SELECT l.id, l.idAutor, l.titulo, l.genero, u.nombre AS autor, u.estado AS estadoAutor
          FROM libros l
          INNER JOIN usuarios u ON l.idAutor = u.id
          WHERE l.id = ?'
@@ -50,9 +52,25 @@ try {
     $buscarLibro->execute([$idLibro]);
     $libro = $buscarLibro->fetch();
 
+    // si el autor esta censurado, su libro no se muestra
+    if ($libro && $libro['estadoAutor'] === 'censurado') {
+        $error = 'Este libro fue censurado';
+        $libro = null;
+    }
+
     if (!$libro) {
         $error = 'Ese libro no existe';
     } else {
+
+        // ¿el usuario esta censurado?
+        $buscarEstado = $pdo->prepare(
+            'SELECT estado FROM usuarios WHERE id = ?'
+        );
+        $buscarEstado->execute([$idUsuarioActual]);
+        $filaEstado = $buscarEstado->fetch();
+        if ($filaEstado && $filaEstado['estado'] === 'censurado') {
+            $estaCensurado = true;
+        }
 
         // calificar: cuando aplasta Calificar
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'calificar') {
@@ -94,6 +112,71 @@ try {
                 exit;
             }
         }
+        // <- aqui termina calificar
+
+        // comentar: cuando aplasta Comentar
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'comentar') {
+
+            $texto = trim($_POST['texto'] ?? '');
+
+            if ($estaCensurado) {
+                $error = 'Tu cuenta esta censurada, no puedes comentar';
+            } elseif ($texto === '') {
+                $error = 'Escribe un comentario';
+            } elseif (strlen($texto) > 500) {
+                $error = 'El comentario no puede pasar de 500 caracteres';
+            } else {
+                // revisar las palabras prohibidas que puso el admin
+                $estadoComentario = 'aprobado';
+                $palabras = $pdo->query('SELECT palabra FROM palabras')->fetchAll();
+
+                foreach ($palabras as $fila) {
+                    if (stripos($texto, $fila['palabra']) !== false) {
+                        $estadoComentario = 'en revision';
+                    }
+                }
+
+                $guardarComentario = $pdo->prepare(
+                    'INSERT INTO comentarios (idLibro, idUsuario, fecha, texto, estado)
+                     VALUES (?, ?, ?, ?, ?)'
+                );
+                $guardarComentario->execute([$idLibro, $idUsuarioActual, date('Y-m-d'), $texto, $estadoComentario]);
+
+                if ($estadoComentario === 'aprobado') {
+                    $_SESSION['mensaje'] = 'Comentario publicado';
+                } else {
+                    $_SESSION['mensaje'] = 'Tu comentario tiene una palabra no permitida y quedo en revision';
+
+                    // regla de 3: contar sus comentarios malos (en revision o censurados)
+                    $contarMalos = $pdo->prepare(
+                        "SELECT COUNT(*) AS total
+                         FROM comentarios
+                         WHERE idUsuario = ? AND estado IN ('en revision', 'censurado')"
+                    );
+                    $contarMalos->execute([$idUsuarioActual]);
+                    $totalMalos = (int) $contarMalos->fetch()['total'];
+
+                    if ($totalMalos >= 3) {
+                        // se censura la cuenta
+                        $censurarUsuario = $pdo->prepare(
+                            "UPDATE usuarios SET estado = 'censurado' WHERE id = ?"
+                        );
+                        $censurarUsuario->execute([$idUsuarioActual]);
+
+                        // y todos sus comentarios
+                        $censurarComentarios = $pdo->prepare(
+                            "UPDATE comentarios SET estado = 'censurado' WHERE idUsuario = ?"
+                        );
+                        $censurarComentarios->execute([$idUsuarioActual]);
+
+                        $_SESSION['mensaje'] = 'Llegaste a 3 comentarios no permitidos: tu cuenta fue censurada';
+                    }
+                }
+                header('Location: libro.php?id=' . $idLibro, true, 303);
+                exit;
+            }
+        }
+        // <- aqui termina comentar
 
         // promedio y cantidad de votos del libro
         $buscarPromedio = $pdo->prepare(
@@ -138,6 +221,17 @@ try {
             $leerCapitulo->execute([(int) $_GET['capitulo'], $idLibro]);
             $capituloLeer = $leerCapitulo->fetch();
         }
+
+        // comentarios del libro (los mas nuevos primero)
+        $buscarComentarios = $pdo->prepare(
+            'SELECT c.idUsuario, c.fecha, c.texto, c.estado, c.descensurado, u.nombre
+             FROM comentarios c
+             INNER JOIN usuarios u ON c.idUsuario = u.id
+             WHERE c.idLibro = ?
+             ORDER BY c.id DESC'
+        );
+        $buscarComentarios->execute([$idLibro]);
+        $comentarios = $buscarComentarios->fetchAll();
     }
 
 } catch (PDOException $exception) {
@@ -154,7 +248,7 @@ try {
 </head>
 <body>
     <div class="contenedor">
-        <p><a href="leer.php">Volver a obras</a></p>
+        <p><a href="leer.php" class="boton">Volver a obras</a></p>
 
         <?php if ($error !== ''): ?>
             <p role="alert"><?= htmlspecialchars($error) ?></p>
@@ -221,6 +315,42 @@ try {
                 <h2>Capitulo <?= $capituloLeer['numero'] ?>: <?= htmlspecialchars($capituloLeer['titulo']) ?></h2>
                 <p><?= nl2br(htmlspecialchars($capituloLeer['texto'])) ?></p>
             <?php endif; ?>
+
+            <h2>Comentarios</h2>
+
+            <?php if ($estaCensurado): ?>
+                <p role="alert">Tu cuenta esta censurada, no puedes comentar.</p>
+            <?php else: ?>
+                <form action="libro.php?id=<?= $libro['id'] ?>" method="post">
+                    <input type="hidden" name="accion" value="comentar">
+
+                    <label for="texto">Tu comentario:</label>
+                    <textarea id="texto" name="texto" rows="3" maxlength="500" required></textarea>
+
+                    <button type="submit">Comentar</button>
+                </form>
+            <?php endif; ?>
+
+            <?php if (count($comentarios) === 0): ?>
+                <p>Todavia no hay comentarios.</p>
+            <?php endif; ?>
+
+            <?php foreach ($comentarios as $comentario): ?>
+                <div class="comentario">
+                    <p><strong><?= htmlspecialchars($comentario['nombre']) ?></strong> - <?= $comentario['fecha'] ?></p>
+
+                    <?php if ($comentario['estado'] === 'aprobado'): ?>
+                        <p><?= htmlspecialchars($comentario['texto']) ?></p>
+
+                        <?php if ($comentario['descensurado'] === 'si' && (int) $comentario['idUsuario'] === $idUsuarioActual): ?>
+                            <p class="leyenda">Tu comentario fue revisado y des-censurado por el administrador.</p>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <p class="censurado"><?= htmlspecialchars($comentario['texto']) ?></p>
+                        <p class="leyenda">Comentario <?= htmlspecialchars($comentario['estado']) ?></p>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
 
         <?php endif; ?>
     </div>
