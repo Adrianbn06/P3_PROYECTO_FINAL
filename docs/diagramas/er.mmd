@@ -1,51 +1,51 @@
 erDiagram
-    USUARIO ||--o{ LIBRO : "escribe"
-    USUARIO ||--o{ CALIFICACION : "da"
-    USUARIO ||--o{ COMENTARIO : "escribe"
-    USUARIO ||--o{ VENTA : "compra"
-    USUARIO ||--o{ PAGO : "recibe"
-    LIBRO ||--o{ CAPITULO : "tiene"
-    LIBRO ||--o{ CALIFICACION : "recibe"
-    LIBRO ||--o{ COMENTARIO : "recibe"
-    LIBRO ||--o{ VENTA : "se vende en"
-    USUARIO {
+    USUARIOS ||--o{ LIBROS : "escribe"
+    LIBROS ||--o{ CAPITULOS : "tiene"
+    USUARIOS ||--o{ CALIFICACIONES : "da"
+    LIBROS ||--o{ CALIFICACIONES : "recibe"
+    USUARIOS ||--o{ COMENTARIOS : "escribe"
+    LIBROS ||--o{ COMENTARIOS : "recibe"
+    USUARIOS ||--o{ VENTAS : "compra"
+    LIBROS ||--o{ VENTAS : "se vende en"
+
+    USUARIOS {
         int id PK
-        string nombre
-        string correo "unico"
-        string clave
-        string rol "usuario, admin"
-        string estado "activo, censurado"
+        varchar nombre
+        varchar correo UK
+        varchar clave
+        varchar rol "usuario / admin"
+        varchar estado "activo / censurado"
     }
-    LIBRO {
+    LIBROS {
         int id PK
         int idAutor FK
-        string titulo
-        string genero
+        varchar titulo
+        varchar genero
         decimal precio
-        string enTienda "si, no"
+        varchar enTienda "si / no"
     }
-    CAPITULO {
+    CAPITULOS {
         int id PK
         int idLibro FK
-        int numero
-        string titulo
-        string texto
+        int numero "unico por libro"
+        varchar titulo
+        text texto
     }
-    CALIFICACION {
-        int idLibro PK, FK
-        int idUsuario PK, FK
+    CALIFICACIONES {
+        int idLibro PK,FK
+        int idUsuario PK,FK
         int estrellas "1 a 5"
     }
-    COMENTARIO {
+    COMENTARIOS {
         int id PK
         int idLibro FK
         int idUsuario FK
         date fecha
-        string texto
-        string estado "revision, aprobado, censurado"
-        string descensurado "si, no"
+        varchar texto
+        varchar estado "aprobado / en revision / censurado"
+        varchar descensurado "si / no"
     }
-    VENTA {
+    VENTAS {
         int id PK
         int idLibro FK
         int idComprador FK
@@ -53,18 +53,19 @@ erDiagram
         decimal precioPagado
         decimal parteAutor "80%"
         decimal partePlataforma "20%"
-        string pagada "si, no"
-        string direccion "envio fisico"
+        varchar pagada "si / no"
+        varchar direccion
     }
-    PAGO {
-        date fecha
-        string destino "id autor o plataforma"
-        decimal monto
-    }
-    PALABRA {
-        string palabra PK
+    PALABRAS {
+        varchar palabra PK
     }
     CONFIG {
-        string clave PK
-        string valor
+        varchar clave PK
+        varchar valor
+    }
+    PAGOS {
+        int id PK
+        date fecha
+        varchar destino "Plataforma o Autor"
+        decimal monto
     }

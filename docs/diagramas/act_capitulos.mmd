@@ -1,0 +1,11 @@
+flowchart TD
+    A([Inicio]) --> B[El autor entra a escribir.php]
+    B --> C{"¿Su cuenta está censurada?"}
+    C -- Sí --> C1[Mensaje: no puedes realizar esta accion] --> Z([Fin])
+    C -- No --> D{"¿Qué quiere hacer?"}
+    D -- Crear --> E[Llena numero, titulo y texto]
+    E --> F{"¿Datos válidos y el número no se repite?"}
+    F -- No --> F1[Muestra el error] --> D
+    F -- Sí --> G[INSERT INTO capitulos] --> Z
+    D -- Editar --> H[Cambia titulo o texto] --> I[UPDATE capitulos] --> Z
+    D -- Eliminar --> J[DELETE FROM capitulos] --> Z

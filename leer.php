@@ -66,16 +66,15 @@ try {
 
         }
 
-        // los libros de autores censurados no se muestran
+        // los libros de autores censurados se muestran oscuros y sin boton Leer
         $libros = $pdo->query(
-            "SELECT l.id, l.titulo, l.genero, u.nombre AS autor,
+            "SELECT l.id, l.titulo, l.genero, u.nombre AS autor, u.estado AS estadoAutor,
                     AVG(c.estrellas) AS promedio,
                     COUNT(c.estrellas) AS votos
              FROM libros l
              INNER JOIN usuarios u ON l.idAutor = u.id
              LEFT JOIN calificaciones c ON c.idLibro = l.id
-             WHERE u.estado <> 'censurado'
-             GROUP BY l.id, l.titulo, l.genero, u.nombre
+             GROUP BY l.id, l.titulo, l.genero, u.nombre, u.estado
              ORDER BY promedio DESC"
         )->fetchAll();
     }
@@ -127,6 +126,16 @@ try {
                 </thead>
                 <tbody>
                     <?php foreach ($libros as $libro): ?>
+                        <?php if ($libro['estadoAutor'] === 'censurado'): ?>
+                            <tr>
+                                <td><span class="censurado"><?= htmlspecialchars($libro['titulo']) ?></span></td>
+                                <td><span class="censurado"><?= htmlspecialchars($libro['autor']) ?></span></td>
+                                <td><span class="censurado"><?= htmlspecialchars($libro['genero']) ?></span></td>
+                                <td><span class="censurado">censurado</span></td>
+                                <td><span class="censurado">0</span></td>
+                                <td class="leyenda">Libro censurado</td>
+                            </tr>
+                        <?php else: ?>
                         <tr>
                             <td><?= htmlspecialchars($libro['titulo']) ?></td>
                             <td><?= htmlspecialchars($libro['autor']) ?></td>
@@ -143,6 +152,7 @@ try {
                                 <a href="libro.php?id=<?= $libro['id'] ?>" class="boton">Leer</a>
                             </td>
                         </tr>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </tbody>
             </table>

@@ -15,6 +15,16 @@ if ($idUsuarioActual === 0) {
 try {
     $pdo = conectar();
 
+    // si es admin devolverlo a su panel
+    $consultaRol = $pdo->prepare('SELECT rol FROM usuarios WHERE id = ?');
+    $consultaRol->execute([$idUsuarioActual]);
+    $filaRol = $consultaRol->fetch();
+
+    if ($filaRol && $filaRol['rol'] === 'admin') {
+        header('Location: admin.php');
+        exit;
+    }
+
     // todos mis comentarios, con el titulo del libro
     $buscarMisComentarios = $pdo->prepare(
         'SELECT c.fecha, c.texto, c.estado, c.descensurado, l.id AS idLibro, l.titulo

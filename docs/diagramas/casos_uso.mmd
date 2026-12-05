@@ -1,0 +1,45 @@
+flowchart LR
+    V(("Visitante"))
+    U(("Usuario"))
+    A(("Admin"))
+    subgraph S["Sistema Tinta Libre"]
+        direction TB
+        c1(["Registrarse"])
+        c2(["Iniciar sesion"])
+        c3(["Ver obras"])
+        c4(["Leer capitulos"])
+        c5(["Calificar libro 1 a 5"])
+        c6(["Comentar libro"])
+        c7(["Ver mis comentarios"])
+        c8(["Crear, editar y eliminar libros"])
+        c9(["Escribir, editar y eliminar capitulos"])
+        c10(["Pasar libro a Tienda"])
+        c11(["Comprar libro con direccion"])
+        c12(["Cerrar sesion"])
+        a1(["Configurar minimos y dia simulado"])
+        a2(["Ver reporte de ventas"])
+        a3(["Enviar pagos del domingo 80/20"])
+        a4(["Gestionar palabras prohibidas"])
+        a5(["Censurar o des-censurar comentarios"])
+        a6(["Ver reporte e historial de usuarios"])
+    end
+    V --> c1
+    V --> c2
+    U --> c3
+    U --> c4
+    U --> c5
+    U --> c6
+    U --> c7
+    U --> c8
+    U --> c9
+    U --> c10
+    U --> c11
+    U --> c12
+    A --> c2
+    A --> a1
+    A --> a2
+    A --> a3
+    A --> a4
+    A --> a5
+    A --> a6
+    A --> c12

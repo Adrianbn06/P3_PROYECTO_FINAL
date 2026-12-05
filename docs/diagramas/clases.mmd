@@ -1,4 +1,8 @@
 classDiagram
+    direction TB
+    class conexion_php {
+        +conectar() PDO
+    }
     class Usuario {
         +int id
         +String nombre
@@ -6,9 +10,10 @@ classDiagram
         +String clave
         +String rol
         +String estado
-        +registrar()
-        +iniciarSesion()
-        +estaCensurado() bool
+        +registrar() registro.php
+        +iniciarSesion() leer.php
+        +cerrarSesion() leer.php
+        +verMisComentarios() mis_comentarios.php
     }
     class Libro {
         +int id
@@ -16,10 +21,12 @@ classDiagram
         +String titulo
         +String genero
         +double precio
-        +bool enTienda
-        +promedioEstrellas() double
-        +precioActual() double
-        +pasarATienda()
+        +String enTienda
+        +crearLibro() libros.php
+        +editarLibro() libros.php
+        +eliminarLibro() libros.php
+        +pasarTienda() libros.php
+        +promedioEstrellas() libro.php
     }
     class Capitulo {
         +int id
@@ -27,12 +34,16 @@ classDiagram
         +int numero
         +String titulo
         +String texto
+        +crearCapitulo() escribir.php
+        +editarCapitulo() escribir.php
+        +eliminarCapitulo() escribir.php
+        +leerCapitulo() libro.php
     }
     class Calificacion {
         +int idLibro
         +int idUsuario
         +int estrellas
-        +guardarOReemplazar()
+        +calificar() libro.php
     }
     class Comentario {
         +int id
@@ -41,11 +52,15 @@ classDiagram
         +String fecha
         +String texto
         +String estado
-        +bool descensurado
-        +publicar()
-        +censurar()
-        +descensurar()
-        +seVeBorroso() bool
+        +String descensurado
+        +comentar() libro.php
+        +censurar() moderacion.php
+        +descensurar() moderacion.php
+    }
+    class Palabra {
+        +String palabra
+        +agregarPalabra() moderacion.php
+        +quitarPalabra() moderacion.php
     }
     class Venta {
         +int id
@@ -55,31 +70,21 @@ classDiagram
         +double precioPagado
         +double parteAutor
         +double partePlataforma
-        +bool pagada
+        +String pagada
         +String direccion
-        +repartir8020()
+        +comprarLibro() tienda.php
+    }
+    class Config {
+        +String clave
+        +String valor
+        +guardarConfiguracion() admin.php
     }
     class Pago {
+        +int id
         +String fecha
         +String destino
         +double monto
-    }
-    class BaseDatos {
-        +abrirArchivos()
-        +leerTabla(nombre)
-        +guardarTabla(nombre)
-        +siguienteId(nombre)
-        +leerConfig(clave)
-    }
-    class Reglas {
-        +diaActual() int
-        +contienePalabraProhibida(texto) bool
-        +contarCensurados(idUsuario) int
-        +revisarUsuario(idUsuario)
-        +descuentoViernes(libro) double
-        +reporteDomingo()
-        +enviarPagos()
-        +reiniciarLunes()
+        +enviarPagos() admin.php
     }
     Usuario "1" --> "*" Libro : escribe
     Libro "1" *-- "*" Capitulo : tiene
@@ -89,7 +94,7 @@ classDiagram
     Libro "1" --> "*" Comentario : recibe
     Usuario "1" --> "*" Venta : compra
     Libro "1" --> "*" Venta : se vende
-    Usuario "1" --> "*" Pago : recibe
-    Reglas ..> BaseDatos : usa
-    Reglas ..> Comentario : censura
-    Reglas ..> Venta : reparte
+    Comentario ..> Palabra : se revisa con
+    Venta ..> Config : descuento viernes
+    Pago ..> Venta : suma las no pagadas
+    Usuario ..> conexion_php : usa

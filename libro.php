@@ -56,9 +56,8 @@ try {
     if ($libro && $libro['estadoAutor'] === 'censurado') {
         $error = 'Este libro fue censurado';
         $libro = null;
-    }
 
-    if (!$libro) {
+    } elseif (!$libro) {
         $error = 'Ese libro no existe';
     } else {
 

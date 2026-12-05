@@ -1,0 +1,15 @@
+flowchart TD
+    A([Inicio]) --> B[Los lectores califican el libro en libro.php]
+    B --> C{"¿Tiene los votos y el promedio mínimo de config?"}
+    C -- No --> B
+    C -- Sí --> D[El autor ve el botón Pasar a Tienda en libros.php]
+    D --> E[enTienda = si, el libro aparece en tienda.php]
+    E --> F[Otro usuario compra y escribe su dirección]
+    F --> G{"¿Es viernes y el libro no llegó al mínimo de ventas?"}
+    G -- Sí --> H[Precio con 40% de descuento] --> I
+    G -- No --> I[Se guarda la venta: 80% autor, 20% plataforma, pagada = no]
+    I --> J{"¿Es domingo?"}
+    J -- No --> F
+    J -- Sí --> K[El admin pulsa Enviar pagos en admin.php]
+    K --> L[INSERT INTO pagos por autor y plataforma]
+    L --> M[Ventas pasan a pagada = si y el total vuelve a 0] --> Z([Fin])
